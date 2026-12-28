@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'api.dart';
 
@@ -87,28 +87,64 @@ class _LoginPageState extends State<LoginPage> {
   @override
   void dispose() { user.dispose(); pass.dispose(); super.dispose(); }
   @override
-  Widget build(BuildContext context) => Scaffold(body: SafeArea(child: Center(child: SingleChildScrollView(
-    padding: const EdgeInsets.all(22), child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 430),
-    child: Card(child: Padding(padding: const EdgeInsets.all(24), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      const CircleAvatar(radius: 34, backgroundColor: navy, child: Icon(Icons.admin_panel_settings, color: Colors.white, size: 36)),
-      const SizedBox(height: 18),
-      const Text('مدیریت نوبت‌دهی', textAlign: TextAlign.center, style: TextStyle(fontSize: 23, fontWeight: FontWeight.w900, color: navy)),
-      const SizedBox(height: 6),
-      const Text('ورود مدیر اصلی خدمات فنی حاجی‌پور', textAlign: TextAlign.center, style: TextStyle(color: Colors.blueGrey)),
-      const SizedBox(height: 26),
-      TextField(controller: user, textDirection: TextDirection.ltr, decoration: const InputDecoration(labelText: 'نام کاربری', prefixIcon: Icon(Icons.person_outline))),
-      const SizedBox(height: 14),
-      TextField(controller: pass, obscureText: hidden, textDirection: TextDirection.ltr, onSubmitted: (_) => submit(),
-        decoration: InputDecoration(labelText: 'رمز عبور پنل فعلی', prefixIcon: const Icon(Icons.lock_outline),
-          suffixIcon: IconButton(onPressed: () => setState(() => hidden = !hidden), icon: Icon(hidden ? Icons.visibility : Icons.visibility_off)))),
-      if (error != null) Padding(padding: const EdgeInsets.only(top: 12), child: Text(error!, style: const TextStyle(color: Colors.red))),
-      const SizedBox(height: 20),
-      FilledButton.icon(onPressed: busy ? null : submit,
-        icon: busy ? const SizedBox(width: 18,height: 18,child: CircularProgressIndicator(strokeWidth: 2,color: Colors.white)) : const Icon(Icons.login),
-        label: const Text('ورود امن')),
-      const SizedBox(height: 12),
-      const Text('از همان نام کاربری و رمز عبور پنل وب استفاده کنید.', textAlign: TextAlign.center, style: TextStyle(fontSize: 12,color: Colors.blueGrey))
-    ])))))));
+  Widget build(BuildContext context) {
+    return Scaffold(
+      body: SafeArea(
+        child: Center(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(22),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 430),
+              child: Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(24),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      const CircleAvatar(radius: 34, backgroundColor: navy,
+                        child: Icon(Icons.admin_panel_settings, color: Colors.white, size: 36)),
+                      const SizedBox(height: 18),
+                      const Text('مدیریت نوبت‌دهی', textAlign: TextAlign.center,
+                        style: TextStyle(fontSize: 23, fontWeight: FontWeight.w900, color: navy)),
+                      const SizedBox(height: 6),
+                      const Text('ورود مدیر اصلی خدمات فنی حاجی‌پور', textAlign: TextAlign.center,
+                        style: TextStyle(color: Colors.blueGrey)),
+                      const SizedBox(height: 26),
+                      TextField(controller: user, textDirection: TextDirection.ltr,
+                        decoration: const InputDecoration(labelText: 'نام کاربری', prefixIcon: Icon(Icons.person_outline))),
+                      const SizedBox(height: 14),
+                      TextField(controller: pass, obscureText: hidden, textDirection: TextDirection.ltr,
+                        onSubmitted: (_) => submit(),
+                        decoration: InputDecoration(labelText: 'رمز عبور پنل فعلی',
+                          prefixIcon: const Icon(Icons.lock_outline),
+                          suffixIcon: IconButton(
+                            onPressed: () => setState(() => hidden = !hidden),
+                            icon: Icon(hidden ? Icons.visibility : Icons.visibility_off)))),
+                      if (error != null) Padding(
+                        padding: const EdgeInsets.only(top: 12),
+                        child: Text(error!, style: const TextStyle(color: Colors.red))),
+                      const SizedBox(height: 20),
+                      FilledButton.icon(
+                        onPressed: busy ? null : submit,
+                        icon: busy
+                          ? const SizedBox(width: 18, height: 18,
+                              child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                          : const Icon(Icons.login),
+                        label: const Text('ورود امن')),
+                      const SizedBox(height: 12),
+                      const Text('از همان نام کاربری و رمز عبور پنل وب استفاده کنید.',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(fontSize: 12, color: Colors.blueGrey)),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 class Dashboard extends StatefulWidget {
