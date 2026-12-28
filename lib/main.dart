@@ -274,9 +274,9 @@ class Booking {
   String get message=>(row['msg']??'').toString();
   String match(String p)=>RegExp(p,multiLine:true,caseSensitive:false).firstMatch(message)?.group(1)?.trim()??'';
   String get name=>match(r'نام\s*[:：]\s*([^\n]+)').isEmpty?'مشتری بدون نام':match(r'نام\s*[:：]\s*([^\n]+)');
-  String get phone=>digits(match(r'(?:شماره|تلفن|موبایل)\s*[:：]\s*([+۰-۹0-9\-\s]+)').replaceAll(RegExp(r'[^+0-9]'),''));
+  String get phone=>digits(match(r'(?:شماره|تلفن|موبایل)\s*[:：]\s*([+۰-۹٠-٩0-9\-\s]+)').replaceAll(RegExp(r'[^+۰-۹٠-٩0-9]'),''));
   String get date=>(row['date_only']??match(r'تاریخ\s*[:：]\s*([^\n]+)')).toString();
-  String get hour=>(row['selected_hour']??'').toString().isEmpty?match(r'ساعت\s*[:：]\s*([^\n]+)'):row['selected_hour'].toString();
+  String get hour=>match(r'ساعت\s*[:：]\s*([^\n]+)').isNotEmpty?match(r'ساعت\s*[:：]\s*([^\n]+)'):(row['selected_hour']??'').toString();
   String get address=>(row['address']??'').toString();
   String get device=>match(r'دستگاه\s*[:：]\s*([^\n]+)');
 }
