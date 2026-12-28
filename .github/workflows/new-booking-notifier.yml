@@ -1,0 +1,37 @@
+name: Notify manager about new bookings
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '*/5 * * * *'
+concurrency:
+  group: nobat-manager-notifier
+  cancel-in-progress: false
+jobs:
+  notify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache/restore@v4
+        with:
+          path: .notifier_state.json
+          key: nobat-state-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            nobat-state-
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install notifier libraries
+        run: pip install requests google-auth
+      - name: Read current server appointments and notify
+        env:
+          NOBAT_BASE_URL: https://nobat.hajipourtechnicalservices.ir
+          NOBAT_ADMIN_USER: ${{ secrets.NOBAT_ADMIN_USER }}
+          NOBAT_ADMIN_PASSWORD: ${{ secrets.NOBAT_ADMIN_PASSWORD }}
+          FIREBASE_SERVICE_ACCOUNT_JSON: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_JSON }}
+          FIREBASE_PROJECT_ID: ${{ secrets.FIREBASE_PROJECT_ID }}
+        run: python notifier/poll_and_notify.py
+      - uses: actions/cache/save@v4
+        if: always()
+        with:
+          path: .notifier_state.json
+          key: nobat-state-${{ github.run_id }}-${{ github.run_attempt }}
