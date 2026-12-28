@@ -11,18 +11,36 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Check required secrets
+        id: readiness
+        env:
+          NOBAT_ADMIN_USER: ${{ secrets.NOBAT_ADMIN_USER }}
+          NOBAT_ADMIN_PASSWORD: ${{ secrets.NOBAT_ADMIN_PASSWORD }}
+          FIREBASE_SERVICE_ACCOUNT_JSON: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_JSON }}
+          FIREBASE_PROJECT_ID: ${{ secrets.FIREBASE_PROJECT_ID }}
+        run: |
+          if [ -z "$NOBAT_ADMIN_USER" ] || [ -z "$NOBAT_ADMIN_PASSWORD" ] || [ -z "$FIREBASE_SERVICE_ACCOUNT_JSON" ] || [ -z "$FIREBASE_PROJECT_ID" ]; then
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            echo "Push is not configured yet; skipping this scheduled check."
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
       - uses: actions/cache/restore@v4
+        if: steps.readiness.outputs.ready == 'true'
         with:
           path: .notifier_state.json
           key: nobat-state-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: |
             nobat-state-
       - uses: actions/setup-python@v5
+        if: steps.readiness.outputs.ready == 'true'
         with:
           python-version: '3.12'
       - name: Install notifier libraries
+        if: steps.readiness.outputs.ready == 'true'
         run: pip install requests google-auth
       - name: Read current server appointments and notify
+        if: steps.readiness.outputs.ready == 'true'
         env:
           NOBAT_BASE_URL: https://nobat.hajipourtechnicalservices.ir
           NOBAT_ADMIN_USER: ${{ secrets.NOBAT_ADMIN_USER }}
@@ -31,7 +49,7 @@ jobs:
           FIREBASE_PROJECT_ID: ${{ secrets.FIREBASE_PROJECT_ID }}
         run: python notifier/poll_and_notify.py
       - uses: actions/cache/save@v4
-        if: always()
+        if: steps.readiness.outputs.ready == 'true' && success()
         with:
           path: .notifier_state.json
           key: nobat-state-${{ github.run_id }}-${{ github.run_attempt }}
