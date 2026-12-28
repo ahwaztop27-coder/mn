@@ -270,7 +270,7 @@ class BookingDetail extends StatelessWidget {
 
 class Booking {
   final Map<String,dynamic> row; final int number;
-  Booking(this.row,this.number);
+  Booking(this.row,int fallback):number=int.tryParse((row['queue_no']??'').toString())??fallback;
   String get message=>(row['msg']??'').toString();
   String match(String p)=>RegExp(p,multiLine:true,caseSensitive:false).firstMatch(message)?.group(1)?.trim()??'';
   String get name=>match(r'نام\s*[:：]\s*([^\n]+)').isEmpty?'مشتری بدون نام':match(r'نام\s*[:：]\s*([^\n]+)');
