@@ -1,3 +1,4 @@
+import hashlib
 import json
 import os
 import re
@@ -21,6 +22,12 @@ def load_state():
 
 def save_state(state):
     STATE_FILE.write_text(json.dumps(state, ensure_ascii=False), encoding="utf-8")
+
+def booking_key(row):
+    # Include the server record ID and creation data so ID reuse after clearing logs
+    # does not suppress notifications for a genuinely new booking.
+    raw = "|".join(str(row.get(k, "")) for k in ("id", "time", "date_only", "msg"))
+    return hashlib.sha256(raw.encode("utf-8")).hexdigest()
 
 def access_token():
     credentials = service_account.Credentials.from_service_account_info(
@@ -64,7 +71,7 @@ def main():
     rows = response.json()
     if not isinstance(rows, list):
         raise RuntimeError("Unexpected appointments API response.")
-    current = {str(r["id"]): r for r in rows if isinstance(r, dict) and r.get("id") is not None}
+    current = {booking_key(r): r for r in rows if isinstance(r, dict) and r.get("id") is not None}
     state = load_state()
     if not state.get("initialized"):
         state["known_ids"] = sorted(current.keys())
@@ -80,8 +87,8 @@ def main():
     token = access_token()
     for row in sorted(unseen, key=lambda x: int(x.get("id", 0))):
         send_notification(token, row)
-        known.add(str(row["id"]))
-        state["known_ids"] = sorted(known, key=lambda x: int(x))[-5000:]
+        known.add(booking_key(row))
+        state["known_ids"] = sorted(known)[-5000:]
         save_state(state)
         print("Push notification sent for booking id " + str(row["id"]))
 
