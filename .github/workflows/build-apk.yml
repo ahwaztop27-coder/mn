@@ -16,22 +16,33 @@ jobs:
         with:
           channel: stable
           cache: true
-      - name: Generate Android project
-        run: flutter create --platforms=android --org=ir.hajipour --project-name=nobat_manager .
-      - run: flutter pub get
-      - name: Build release APK
-        env:
-          FIREBASE_API_KEY: ${{ secrets.FIREBASE_API_KEY }}
-          FIREBASE_ANDROID_APP_ID: ${{ secrets.FIREBASE_ANDROID_APP_ID }}
-          FIREBASE_MESSAGING_SENDER_ID: ${{ secrets.FIREBASE_MESSAGING_SENDER_ID }}
-          FIREBASE_PROJECT_ID: ${{ secrets.FIREBASE_PROJECT_ID }}
+      - name: Generate Android wrapper project
+        run: flutter create --platforms=android --org=ir.hajipour --project-name=nobat_manager temp_app
+      - name: Copy app sources
         run: |
-          flutter build apk --release \\
-            --dart-define=FIREBASE_API_KEY="$FIREBASE_API_KEY" \\
-            --dart-define=FIREBASE_ANDROID_APP_ID="$FIREBASE_ANDROID_APP_ID" \\
-            --dart-define=FIREBASE_MESSAGING_SENDER_ID="$FIREBASE_MESSAGING_SENDER_ID" \\
+          rm -rf temp_app/lib
+          cp -R lib temp_app/lib
+          cp pubspec.yaml temp_app/pubspec.yaml
+      - name: Resolve packages and analyze
+        working-directory: temp_app
+        run: |
+          flutter pub get
+          sed -i 's/minSdk = flutter.minSdkVersion/minSdk = 23/' android/app/build.gradle.kts || true
+          flutter analyze
+      - name: Build release APK
+        working-directory: temp_app
+        env:
+          FIREBASE_API_KEY: \${{ secrets.FIREBASE_API_KEY }}
+          FIREBASE_ANDROID_APP_ID: \${{ secrets.FIREBASE_ANDROID_APP_ID }}
+          FIREBASE_MESSAGING_SENDER_ID: \${{ secrets.FIREBASE_MESSAGING_SENDER_ID }}
+          FIREBASE_PROJECT_ID: \${{ secrets.FIREBASE_PROJECT_ID }}
+        run: |
+          flutter build apk --release \
+            --dart-define=FIREBASE_API_KEY="$FIREBASE_API_KEY" \
+            --dart-define=FIREBASE_ANDROID_APP_ID="$FIREBASE_ANDROID_APP_ID" \
+            --dart-define=FIREBASE_MESSAGING_SENDER_ID="$FIREBASE_MESSAGING_SENDER_ID" \
             --dart-define=FIREBASE_PROJECT_ID="$FIREBASE_PROJECT_ID"
       - uses: actions/upload-artifact@v4
         with:
           name: nobat-manager-release
-          path: build/app/outputs/flutter-apk/app-release.apk
+          path: temp_app/build/app/outputs/flutter-apk/app-release.apk
