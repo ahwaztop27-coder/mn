@@ -66,15 +66,17 @@ class NobatApi {
 
   Future<List<Map<String,dynamic>>> appointments() async {
     await init();
-    final r = await dio.get('admin_data.php', queryParameters: {'action':'appointments'});
+    late Response<dynamic> r;
+    try { r = await dio.get('admin_data.php', queryParameters: {'action':'appointments'}); }
+    on DioException catch (e) { if (e.response?.statusCode == 401) throw Exception('نشست مدیریت منقضی شده است؛ دوباره وارد شوید.'); rethrow; }
     if (r.data is! List) throw Exception('پاسخ فهرست نوبت‌ها معتبر نیست.');
     return (r.data as List).whereType<Map>().map((e)=>Map<String,dynamic>.from(e)).toList();
   }
 
   Future<Map<String,dynamic>> config() async {
     await init();
-    final r = await dio.get('admin_data.php', queryParameters: {'action':'config'});
-    return Map<String,dynamic>.from(r.data as Map);
+    try { final r = await dio.get('admin_data.php', queryParameters: {'action':'config'}); return Map<String,dynamic>.from(r.data as Map); }
+    on DioException catch (e) { if (e.response?.statusCode == 401) throw Exception('نشست مدیریت منقضی شده است؛ دوباره وارد شوید.'); rethrow; }
   }
 
   Future<Map<String,dynamic>> _action(String action, Map<String,dynamic> data) async {
