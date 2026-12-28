@@ -20,7 +20,7 @@ class NobatApi {
     final dir = await getApplicationSupportDirectory();
     final cookieDir = Directory('${dir.path}/nobat-session');
     await cookieDir.create(recursive: true);
-    cookies = PersistCookieJar(storage: FileStorage(cookieDir.path));
+    cookies = PersistCookieJar(persistSession: true, storage: FileStorage(cookieDir.path));
     dio = Dio(BaseOptions(baseUrl: baseUrl, connectTimeout: const Duration(seconds: 15),
       receiveTimeout: const Duration(seconds: 20), headers: {'Accept': 'application/json'}));
     dio.interceptors.add(CookieManager(cookies));
