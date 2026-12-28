@@ -23,6 +23,7 @@ jobs:
           rm -rf temp_app/lib
           cp -R lib temp_app/lib
           cp pubspec.yaml temp_app/pubspec.yaml
+          rm -rf temp_app/test
       - name: Resolve packages and analyze
         working-directory: temp_app
         run: |
