@@ -33,10 +33,10 @@ jobs:
       - name: Build release APK
         working-directory: temp_app
         env:
-          FIREBASE_API_KEY: \${{ secrets.FIREBASE_API_KEY }}
-          FIREBASE_ANDROID_APP_ID: \${{ secrets.FIREBASE_ANDROID_APP_ID }}
-          FIREBASE_MESSAGING_SENDER_ID: \${{ secrets.FIREBASE_MESSAGING_SENDER_ID }}
-          FIREBASE_PROJECT_ID: \${{ secrets.FIREBASE_PROJECT_ID }}
+          FIREBASE_API_KEY: ${{ secrets.FIREBASE_API_KEY }}
+          FIREBASE_ANDROID_APP_ID: ${{ secrets.FIREBASE_ANDROID_APP_ID }}
+          FIREBASE_MESSAGING_SENDER_ID: ${{ secrets.FIREBASE_MESSAGING_SENDER_ID }}
+          FIREBASE_PROJECT_ID: ${{ secrets.FIREBASE_PROJECT_ID }}
         run: |
           flutter build apk --release \
             --dart-define=FIREBASE_API_KEY="$FIREBASE_API_KEY" \
