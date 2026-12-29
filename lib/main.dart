@@ -10,6 +10,7 @@ const teal = Color(0xFF087F75);
 final snackKey = GlobalKey<ScaffoldMessengerState>();
 final refreshSignal = ValueNotifier<int>(0);
 String? managerFcmToken;
+bool firebaseReady = false;
 
 Future<void> initPush() async {
   const apiKey = String.fromEnvironment('FIREBASE_API_KEY');
@@ -19,6 +20,7 @@ Future<void> initPush() async {
   if ([apiKey, appId, sender, project].any((v) => v.isEmpty)) return;
   await Firebase.initializeApp(options: FirebaseOptions(apiKey: apiKey, appId: appId, messagingSenderId: sender, projectId: project));
   await FirebaseMessaging.instance.requestPermission(alert: true, badge: true, sound: true);
+  firebaseReady = true;
   managerFcmToken = await FirebaseMessaging.instance.getToken();
   FirebaseMessaging.instance.onTokenRefresh.listen((token) {
     managerFcmToken = token;
@@ -200,6 +202,7 @@ class _DashboardState extends State<Dashboard> with WidgetsBindingObserver {
   }
   void toast(String s,{bool bad=false}) => snackKey.currentState?.showSnackBar(SnackBar(content:Text(s),backgroundColor:bad?Colors.red.shade700:teal));
   Future<void> showPushToken() async {
+    if (!firebaseReady) { toast('اعلان Firebase هنوز برای این نسخه فعال نشده است.', bad:true); return; }
     final token = managerFcmToken ?? (await FirebaseMessaging.instance.getToken());
     if (!mounted) return;
     if (token == null || token.isEmpty) {
