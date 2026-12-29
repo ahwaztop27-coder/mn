@@ -9,6 +9,7 @@ const navy = Color(0xFF14283D);
 const teal = Color(0xFF087F75);
 final snackKey = GlobalKey<ScaffoldMessengerState>();
 final refreshSignal = ValueNotifier<int>(0);
+String? managerFcmToken;
 
 Future<void> initPush() async {
   const apiKey = String.fromEnvironment('FIREBASE_API_KEY');
@@ -18,7 +19,11 @@ Future<void> initPush() async {
   if ([apiKey, appId, sender, project].any((v) => v.isEmpty)) return;
   await Firebase.initializeApp(options: FirebaseOptions(apiKey: apiKey, appId: appId, messagingSenderId: sender, projectId: project));
   await FirebaseMessaging.instance.requestPermission(alert: true, badge: true, sound: true);
-  await FirebaseMessaging.instance.subscribeToTopic('nobat_manager');
+  managerFcmToken = await FirebaseMessaging.instance.getToken();
+  FirebaseMessaging.instance.onTokenRefresh.listen((token) {
+    managerFcmToken = token;
+    snackKey.currentState?.showSnackBar(const SnackBar(content: Text('شناسه اعلان این گوشی تغییر کرد؛ Secret گیت‌هاب را به‌روزرسانی کنید.')));
+  });
   FirebaseMessaging.onMessage.listen((m) {
     final title = m.notification?.title ?? 'نوبت جدید';
     final body = m.notification?.body ?? 'یک نوبت جدید ثبت شده است.';
@@ -194,6 +199,21 @@ class _DashboardState extends State<Dashboard> with WidgetsBindingObserver {
     return filtered.reversed.toList();
   }
   void toast(String s,{bool bad=false}) => snackKey.currentState?.showSnackBar(SnackBar(content:Text(s),backgroundColor:bad?Colors.red.shade700:teal));
+  Future<void> showPushToken() async {
+    final token = managerFcmToken ?? (await FirebaseMessaging.instance.getToken());
+    if (!mounted) return;
+    if (token == null || token.isEmpty) {
+      toast('اعلان Firebase هنوز تنظیم نشده است؛ ابتدا تنظیمات Firebase را تکمیل و APK جدید را نصب کنید.', bad:true);
+      return;
+    }
+    await showDialog<void>(context:context,builder:(ctx)=>AlertDialog(
+      title:const Text('شناسه اعلان این گوشی'),
+      content:SelectableText(token,textDirection:TextDirection.ltr),
+      actions:[
+        TextButton(onPressed:()=>Navigator.pop(ctx),child:const Text('بستن')),
+        FilledButton.icon(onPressed:() async { await Clipboard.setData(ClipboardData(text:token)); if(ctx.mounted) Navigator.pop(ctx); toast('شناسه اعلان کپی شد؛ آن را در Secret گیت‌هاب ثبت کنید.'); },icon:const Icon(Icons.copy),label:const Text('کپی شناسه'))
+      ]));
+  }
   Future<void> logout() async {
     try { await NobatApi.instance.logout(); } catch (_) {}
     if (mounted) Navigator.of(context).pushAndRemoveUntil(MaterialPageRoute(builder: (_) => const SessionGate()), (_) => false);
@@ -235,8 +255,8 @@ class _DashboardState extends State<Dashboard> with WidgetsBindingObserver {
         const Text('مدیریت نوبت‌ها',style:TextStyle(fontWeight:FontWeight.w900)),
         Text((config['site_title']??'خدمات فنی حاجی‌پور').toString(),style:const TextStyle(fontSize:11,color:Colors.white70))]),
       actions:[IconButton(onPressed:()=>refresh(),tooltip:'تازه‌سازی',icon:const Icon(Icons.refresh)),
-        PopupMenuButton<String>(onSelected:(v){if(v=='clear')clearAll();if(v=='logout')logout();},
-          itemBuilder:(_)=>const[PopupMenuItem(value:'clear',child:Text('پاک‌سازی کامل سوابق')),PopupMenuItem(value:'logout',child:Text('خروج از حساب'))])]),
+        PopupMenuButton<String>(onSelected:(v){if(v=='clear')clearAll();if(v=='logout')logout();if(v=='push')showPushToken();},
+          itemBuilder:(_)=>const[PopupMenuItem(value:'push',child:Text('نمایش شناسه اعلان این گوشی')),PopupMenuItem(value:'clear',child:Text('پاک‌سازی کامل سوابق')),PopupMenuItem(value:'logout',child:Text('خروج از حساب'))])]),
       body:loading?const Center(child:CircularProgressIndicator()):RefreshIndicator(onRefresh:refresh,child:ListView(padding:const EdgeInsets.all(14),children:[
         if(error!=null) Card(color:Colors.red.shade50,child:Padding(padding:const EdgeInsets.all(12),child:Text(error!,style:const TextStyle(color:Colors.red)))),
         Row(children:[
