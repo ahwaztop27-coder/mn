@@ -18,8 +18,9 @@ jobs:
           NOBAT_ADMIN_PASSWORD: ${{ secrets.NOBAT_ADMIN_PASSWORD }}
           FIREBASE_SERVICE_ACCOUNT_JSON: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_JSON }}
           FIREBASE_PROJECT_ID: ${{ secrets.FIREBASE_PROJECT_ID }}
+          FIREBASE_MANAGER_FCM_TOKEN: ${{ secrets.FIREBASE_MANAGER_FCM_TOKEN }}
         run: |
-          if [ -z "$NOBAT_ADMIN_USER" ] || [ -z "$NOBAT_ADMIN_PASSWORD" ] || [ -z "$FIREBASE_SERVICE_ACCOUNT_JSON" ] || [ -z "$FIREBASE_PROJECT_ID" ]; then
+          if [ -z "$NOBAT_ADMIN_USER" ] || [ -z "$NOBAT_ADMIN_PASSWORD" ] || [ -z "$FIREBASE_SERVICE_ACCOUNT_JSON" ] || [ -z "$FIREBASE_PROJECT_ID" ] || [ -z "$FIREBASE_MANAGER_FCM_TOKEN" ]; then
             echo "ready=false" >> "$GITHUB_OUTPUT"
             echo "Push is not configured yet; skipping this scheduled check."
           else
