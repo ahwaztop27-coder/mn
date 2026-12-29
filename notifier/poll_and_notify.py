@@ -11,6 +11,7 @@ BASE = os.environ["NOBAT_BASE_URL"].rstrip("/") + "/"
 USERNAME = os.environ["NOBAT_ADMIN_USER"]
 PASSWORD = os.environ["NOBAT_ADMIN_PASSWORD"]
 PROJECT_ID = os.environ["FIREBASE_PROJECT_ID"]
+DEVICE_TOKEN = os.environ["FIREBASE_MANAGER_FCM_TOKEN"]
 SERVICE_ACCOUNT = json.loads(os.environ["FIREBASE_SERVICE_ACCOUNT_JSON"])
 STATE_FILE = Path(".notifier_state.json")
 
@@ -44,7 +45,7 @@ def send_notification(token, row):
     date = str(row.get("date_only", ""))
     body = customer + ((" • " + date) if date else "")
     payload = {"message": {
-        "topic": "nobat_manager",
+        "token": DEVICE_TOKEN,
         "notification": {"title": "نوبت جدید ثبت شد", "body": body},
         "data": {"appointment_id": str(row.get("id", "")), "queue_no": str(row.get("queue_no", "")), "date": date},
         "android": {"priority": "high"},
@@ -58,7 +59,7 @@ def send_notification(token, row):
         raise RuntimeError("FCM error " + str(response.status_code) + ": " + response.text[:400])
 
 def main():
-    if not all([USERNAME, PASSWORD, PROJECT_ID, SERVICE_ACCOUNT]):
+    if not all([USERNAME, PASSWORD, PROJECT_ID, SERVICE_ACCOUNT, DEVICE_TOKEN]):
         raise SystemExit("Required GitHub Actions secrets are missing.")
     session = requests.Session()
     login = session.post(BASE + "auth.php?action=login",
