@@ -7,13 +7,14 @@
 - NOBAT_ADMIN_PASSWORD: رمز عبور مدیر پنل
 - FIREBASE_PROJECT_ID: شناسه پروژه Firebase
 - FIREBASE_SERVICE_ACCOUNT_JSON: محتوای JSON حساب سرویس Firebase با مجوز ارسال پیام FCM
+- FIREBASE_MANAGER_FCM_TOKEN: توکن FCM اختصاصی گوشی مدیر (از منوی اپ کپی می‌شود)
 
 برای ساخت APK با اعلان، این سه Secret را نیز ثبت کنید:
 - FIREBASE_API_KEY
 - FIREBASE_ANDROID_APP_ID
 - FIREBASE_MESSAGING_SENDER_ID
 
-مقادیر Firebase را از تنظیمات اپ Android در Firebase Console بردارید. اپ پس از شروع، مجوز اعلان را درخواست می‌کند و عضو topic به نام nobat_manager می‌شود.
+مقادیر Firebase را از تنظیمات اپ Android در Firebase Console بردارید. اپ پس از شروع مجوز اعلان را درخواست می‌کند. از منوی اپ گزینه «نمایش شناسه اعلان این گوشی» را بزنید و توکن را در Secret با نام FIREBASE_MANAGER_FCM_TOKEN قرار دهید. اعلان فقط به همان توکن اختصاصی فرستاده می‌شود و از topic عمومی استفاده نمی‌کنیم.
 
 ## رفتار و محدودیت
 - GitHub Actions در این تنظیم هر پنج دقیقه اجرا می‌شود؛ اعلان لحظه‌ای نیست و ممکن است چند دقیقه تأخیر داشته باشد.
