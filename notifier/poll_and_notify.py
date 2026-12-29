@@ -25,9 +25,9 @@ def save_state(state):
     STATE_FILE.write_text(json.dumps(state, ensure_ascii=False), encoding="utf-8")
 
 def booking_key(row):
-    # Include the server record ID and creation data so ID reuse after clearing logs
+    # Include the server record ID and creation timestamp so ID reuse after clearing logs
     # does not suppress notifications for a genuinely new booking.
-    raw = "|".join(str(row.get(k, "")) for k in ("id", "time", "date_only", "msg"))
+    raw = "|".join(str(row.get(k, "")) for k in ("id", "time", "date_only"))
     return hashlib.sha256(raw.encode("utf-8")).hexdigest()
 
 def access_token():
