@@ -34,6 +34,8 @@ jobs:
         run: |
           flutter pub get
           sed -i 's/minSdk = flutter.minSdkVersion/minSdk = 23/' android/app/build.gradle.kts || true
+          sed -i 's/compileSdk = flutter.compileSdkVersion/compileSdk = 36/' android/app/build.gradle.kts
+          grep -E 'compileSdk|minSdk' android/app/build.gradle.kts
           flutter analyze --no-fatal-infos
       - name: Build release APK
         working-directory: temp_app
