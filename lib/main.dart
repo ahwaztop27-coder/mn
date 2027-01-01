@@ -232,15 +232,23 @@ class _DashboardState extends State<Dashboard> with WidgetsBindingObserver {
     catch(e) { toast(e.toString().replaceFirst('Exception: ',''),bad:true); }
   }
   Future<void> editBooking(Booking b) async {
-    final c=TextEditingController(text:b.message);
-    final value=await showDialog<String>(context:context,builder:(ctx)=>AlertDialog(
-      title:const Text('ویرایش متن ثبت‌شده'),
-      content:SizedBox(width:520,child:TextField(controller:c,minLines:8,maxLines:14,decoration:const InputDecoration(border:OutlineInputBorder()))),
-      actions:[TextButton(onPressed:()=>Navigator.pop(ctx),child:const Text('انصراف')),FilledButton(onPressed:()=>Navigator.pop(ctx,c.text),child:const Text('ذخیره'))]));
-    if (value==null) { c.dispose(); return; }
-    try { await NobatApi.instance.editMessage(b.row['id'],value); await refresh(); toast('متن نوبت ویرایش شد.'); }
+    final message=TextEditingController(text:b.message);
+    final date=TextEditingController(text:(b.row['date_only']??'').toString());
+    final hour=TextEditingController(text:(b.row['selected_hour']??'').toString());
+    final address=TextEditingController(text:b.address);
+    final fields=await showDialog<Map<String,dynamic>>(context:context,builder:(ctx)=>AlertDialog(
+      title:const Text('ویرایش جزئیات نوبت'),
+      content:SizedBox(width:520,child:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,children:[
+        TextField(controller:message,minLines:5,maxLines:10,decoration:const InputDecoration(labelText:'متن و مشخصات مشتری',border:OutlineInputBorder())),
+        const SizedBox(height:10),TextField(controller:date,decoration:const InputDecoration(labelText:'تاریخ رزرو',border:OutlineInputBorder())),
+        const SizedBox(height:10),TextField(controller:hour,decoration:const InputDecoration(labelText:'ساعت رزرو',border:OutlineInputBorder())),
+        const SizedBox(height:10),TextField(controller:address,minLines:2,maxLines:4,decoration:const InputDecoration(labelText:'نشانی مشتری',border:OutlineInputBorder())),
+      ]))),
+      actions:[TextButton(onPressed:()=>Navigator.pop(ctx),child:const Text('انصراف')),FilledButton(onPressed:()=>Navigator.pop(ctx,{'msg':message.text,'date_only':date.text,'selected_hour':hour.text,'address':address.text}),child:const Text('ذخیره تغییرات'))]));
+    if(fields==null){message.dispose();date.dispose();hour.dispose();address.dispose();return;}
+    try { await NobatApi.instance.updateAppointment(b.row['id'].toString(),fields); await refresh(); toast('جزئیات نوبت به‌روزرسانی شد.'); }
     catch(e) { toast(e.toString().replaceFirst('Exception: ',''),bad:true); }
-    c.dispose();
+    message.dispose();date.dispose();hour.dispose();address.dispose();
   }
   Future<void> clearAll() async {
     final c=TextEditingController();
@@ -306,7 +314,7 @@ class BookingDetail extends StatelessWidget {
     final map=raw.startsWith('http')?raw:(lat!=null&&lng!=null?'https://balad.ir/location?latitude='+lat.toString()+'&longitude='+lng.toString()+'&zoom=16.5':'');
     return Scaffold(appBar:AppBar(title:Text('جزئیات نوبت '+booking.number.toString()),
       actions:[PopupMenuButton<String>(onSelected:(v){if(v=='edit')onEdit();if(v=='delete')onDelete();},
-        itemBuilder:(_)=>const[PopupMenuItem(value:'edit',child:Text('ویرایش متن')),PopupMenuItem(value:'delete',child:Text('حذف نوبت'))])]),
+        itemBuilder:(_)=>const[PopupMenuItem(value:'edit',child:Text('ویرایش جزئیات نوبت')),PopupMenuItem(value:'delete',child:Text('حذف نوبت'))])]),
       body:ListView(padding:const EdgeInsets.all(15),children:[
         Card(child:Padding(padding:const EdgeInsets.all(17),child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
           Text(booking.name,style:const TextStyle(fontSize:21,fontWeight:FontWeight.w900)),
