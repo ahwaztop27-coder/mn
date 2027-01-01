@@ -41,10 +41,10 @@ jobs:
           if gradle_file is None:
               raise SystemExit("Android app Gradle file was not generated")
           source = gradle_file.read_text()
-          updated, count = re.subn(r'(?m)^(\\s*)compileSdk(?:Version)?\\s*(?:=\\s*)?.*$', r'\\g<1>compileSdk = 36', source)
+          updated, count = re.subn(r'(?m)^(\s*)compileSdk(?:Version)?\s*(?:=\s*)?.*$', r'\g<1>compileSdk = 36', source)
           if count == 0:
               raise SystemExit("Could not locate compileSdk declaration in " + str(gradle_file))
-          updated = re.sub(r'(?m)^(\\s*)minSdk(?:Version)?\\s*(?:=\\s*)?.*$', r'\\g<1>minSdk = 23', updated)
+          updated = re.sub(r'(?m)^(\s*)minSdk(?:Version)?\s*(?:=\s*)?.*$', r'\g<1>minSdk = 23', updated)
           gradle_file.write_text(updated)
           print("Updated", gradle_file)
           for line in updated.splitlines():
