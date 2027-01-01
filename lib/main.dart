@@ -42,6 +42,21 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await NobatApi.instance.init();
   try { await initPush(); } catch (_) {}
+  // Show Flutter build failures on-screen instead of the opaque grey release ErrorWidget.
+  ErrorWidget.builder = (FlutterErrorDetails details) => Directionality(
+    textDirection: TextDirection.rtl,
+    child: Container(
+      color: const Color(0xFFFFF3F3),
+      alignment: Alignment.topRight,
+      padding: const EdgeInsets.all(16),
+      child: SingleChildScrollView(
+        child: SelectableText(
+          'خطا در نمایش این صفحه\\n${details.exceptionAsString()}',
+          style: const TextStyle(color: Color(0xFF9B1C1C), fontSize: 14),
+        ),
+      ),
+    ),
+  );
   runApp(const ManagerApp());
 }
 
