@@ -3,7 +3,14 @@ import 'package:flutter/material.dart';
 import 'package:file_picker/file_picker.dart';
 import 'api.dart';
 
-void openAdminPage(BuildContext c,String title,Widget page)=>Navigator.push(c,MaterialPageRoute(builder:(_)=>Scaffold(appBar:AppBar(title:Text(title)),body:SafeArea(child:page))));
+void openAdminPage(BuildContext c,String title,Widget page)=>Navigator.of(c).push(MaterialPageRoute<void>(builder:(routeContext)=>Scaffold(
+  backgroundColor:const Color(0xFFF3F6F9),
+  appBar:AppBar(title:Text(title)),
+  body:SafeArea(child:Builder(builder:(pageContext)=>KeyedSubtree(
+    key:ValueKey<String>('admin-page-${title}-${DateTime.now().microsecondsSinceEpoch}'),
+    child:page,
+  ))),
+)));
 class AdminTools extends StatelessWidget{
  const AdminTools({super.key});
  @override Widget build(BuildContext context){
