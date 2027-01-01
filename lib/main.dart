@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'api.dart';
+import 'admin_pages.dart';
 
 const navy = Color(0xFF14283D);
 const teal = Color(0xFF087F75);
@@ -41,6 +42,21 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await NobatApi.instance.init();
   try { await initPush(); } catch (_) {}
+  // Show Flutter build failures on-screen instead of the opaque grey release ErrorWidget.
+  ErrorWidget.builder = (FlutterErrorDetails details) => Directionality(
+    textDirection: TextDirection.rtl,
+    child: Container(
+      color: const Color(0xFFFFF3F3),
+      alignment: Alignment.topRight,
+      padding: const EdgeInsets.all(16),
+      child: SingleChildScrollView(
+        child: SelectableText(
+          'خطا در نمایش این صفحه\\n${details.exceptionAsString()}',
+          style: const TextStyle(color: Color(0xFF9B1C1C), fontSize: 14),
+        ),
+      ),
+    ),
+  );
   runApp(const ManagerApp());
 }
 
@@ -231,15 +247,23 @@ class _DashboardState extends State<Dashboard> with WidgetsBindingObserver {
     catch(e) { toast(e.toString().replaceFirst('Exception: ',''),bad:true); }
   }
   Future<void> editBooking(Booking b) async {
-    final c=TextEditingController(text:b.message);
-    final value=await showDialog<String>(context:context,builder:(ctx)=>AlertDialog(
-      title:const Text('ویرایش متن ثبت‌شده'),
-      content:SizedBox(width:520,child:TextField(controller:c,minLines:8,maxLines:14,decoration:const InputDecoration(border:OutlineInputBorder()))),
-      actions:[TextButton(onPressed:()=>Navigator.pop(ctx),child:const Text('انصراف')),FilledButton(onPressed:()=>Navigator.pop(ctx,c.text),child:const Text('ذخیره'))]));
-    if (value==null) { c.dispose(); return; }
-    try { await NobatApi.instance.editMessage(b.row['id'],value); await refresh(); toast('متن نوبت ویرایش شد.'); }
+    final message=TextEditingController(text:b.message);
+    final date=TextEditingController(text:(b.row['date_only']??'').toString());
+    final hour=TextEditingController(text:(b.row['selected_hour']??'').toString());
+    final address=TextEditingController(text:b.address);
+    final fields=await showDialog<Map<String,dynamic>>(context:context,builder:(ctx)=>AlertDialog(
+      title:const Text('ویرایش جزئیات نوبت'),
+      content:SizedBox(width:520,child:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,children:[
+        TextField(controller:message,minLines:5,maxLines:10,decoration:const InputDecoration(labelText:'متن و مشخصات مشتری',border:OutlineInputBorder())),
+        const SizedBox(height:10),TextField(controller:date,decoration:const InputDecoration(labelText:'تاریخ رزرو',border:OutlineInputBorder())),
+        const SizedBox(height:10),TextField(controller:hour,decoration:const InputDecoration(labelText:'ساعت رزرو',border:OutlineInputBorder())),
+        const SizedBox(height:10),TextField(controller:address,minLines:2,maxLines:4,decoration:const InputDecoration(labelText:'نشانی مشتری',border:OutlineInputBorder())),
+      ]))),
+      actions:[TextButton(onPressed:()=>Navigator.pop(ctx),child:const Text('انصراف')),FilledButton(onPressed:()=>Navigator.pop(ctx,{'msg':message.text,'date_only':date.text,'selected_hour':hour.text,'address':address.text}),child:const Text('ذخیره تغییرات'))]));
+    if(fields==null){message.dispose();date.dispose();hour.dispose();address.dispose();return;}
+    try { await NobatApi.instance.updateAppointment(b.row['id'].toString(),fields); await refresh(); toast('جزئیات نوبت به‌روزرسانی شد.'); }
     catch(e) { toast(e.toString().replaceFirst('Exception: ',''),bad:true); }
-    c.dispose();
+    message.dispose();date.dispose();hour.dispose();address.dispose();
   }
   Future<void> clearAll() async {
     final c=TextEditingController();
@@ -258,7 +282,7 @@ class _DashboardState extends State<Dashboard> with WidgetsBindingObserver {
       title:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
         const Text('مدیریت نوبت‌ها',style:TextStyle(fontWeight:FontWeight.w900)),
         Text((config['site_title']??'خدمات فنی حاجی‌پور').toString(),style:const TextStyle(fontSize:11,color:Colors.white70))]),
-      actions:[IconButton(onPressed:()=>refresh(),tooltip:'تازه‌سازی',icon:const Icon(Icons.refresh)),
+      actions:[IconButton(onPressed:()=>openAdminPage(context,'مدیریت کامل سامانه',const AdminTools()),tooltip:'همه امکانات مدیریت',icon:const Icon(Icons.dashboard_customize)),IconButton(onPressed:()=>refresh(),tooltip:'تازه‌سازی',icon:const Icon(Icons.refresh)),
         PopupMenuButton<String>(onSelected:(v){if(v=='clear')clearAll();if(v=='logout')logout();if(v=='push')showPushToken();},
           itemBuilder:(_)=>const[PopupMenuItem(value:'push',child:Text('نمایش شناسه اعلان این گوشی')),PopupMenuItem(value:'clear',child:Text('پاک‌سازی کامل سوابق')),PopupMenuItem(value:'logout',child:Text('خروج از حساب'))])]),
       body:loading?const Center(child:CircularProgressIndicator()):RefreshIndicator(onRefresh:refresh,child:ListView(padding:const EdgeInsets.all(14),children:[
@@ -305,7 +329,7 @@ class BookingDetail extends StatelessWidget {
     final map=raw.startsWith('http')?raw:(lat!=null&&lng!=null?'https://balad.ir/location?latitude='+lat.toString()+'&longitude='+lng.toString()+'&zoom=16.5':'');
     return Scaffold(appBar:AppBar(title:Text('جزئیات نوبت '+booking.number.toString()),
       actions:[PopupMenuButton<String>(onSelected:(v){if(v=='edit')onEdit();if(v=='delete')onDelete();},
-        itemBuilder:(_)=>const[PopupMenuItem(value:'edit',child:Text('ویرایش متن')),PopupMenuItem(value:'delete',child:Text('حذف نوبت'))])]),
+        itemBuilder:(_)=>const[PopupMenuItem(value:'edit',child:Text('ویرایش جزئیات نوبت')),PopupMenuItem(value:'delete',child:Text('حذف نوبت'))])]),
       body:ListView(padding:const EdgeInsets.all(15),children:[
         Card(child:Padding(padding:const EdgeInsets.all(17),child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
           Text(booking.name,style:const TextStyle(fontSize:21,fontWeight:FontWeight.w900)),

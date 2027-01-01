@@ -1,8 +1,10 @@
 name: Build Android APK
 on:
   workflow_dispatch:
-  push:
+  pull_request:
     branches: [main]
+  push:
+    branches: [main, native-full-admin]
     paths:
       - 'lib/**'
       - 'pubspec.yaml'
@@ -31,7 +33,25 @@ jobs:
         working-directory: temp_app
         run: |
           flutter pub get
-          sed -i 's/minSdk = flutter.minSdkVersion/minSdk = 23/' android/app/build.gradle.kts || true
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          candidates = [Path("android/app/build.gradle.kts"), Path("android/app/build.gradle")]
+          gradle_file = next((p for p in candidates if p.exists()), None)
+          if gradle_file is None:
+              raise SystemExit("Android app Gradle file was not generated")
+          source = gradle_file.read_text()
+          updated, count = re.subn(r'(?m)^(\s*)compileSdk(?:Version)?\s*(?:=\s*)?.*$', r'\g<1>compileSdk = 36', source)
+          if count == 0:
+              raise SystemExit("Could not locate compileSdk declaration in " + str(gradle_file))
+          updated = re.sub(r'(?m)^(\s*)minSdk(?:Version)?\s*(?:=\s*)?.*$', r'\g<1>minSdk = 23', updated)
+          gradle_file.write_text(updated)
+          print("Updated", gradle_file)
+          for line in updated.splitlines():
+              if "compileSdk" in line or "minSdk" in line:
+                  print(line)
+          PY
+          echo "Android compileSdk override configured"
           flutter analyze --no-fatal-infos
       - name: Build release APK
         working-directory: temp_app
@@ -50,3 +70,9 @@ jobs:
         with:
           name: nobat-manager-release
           path: temp_app/build/app/outputs/flutter-apk/app-release.apk
+
+      - name: Package native API bridge
+        uses: actions/upload-artifact@v4
+        with:
+          name: nobat-mobile-api-bridge
+          path: mobile_admin_api.php
