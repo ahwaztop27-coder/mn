@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'api.dart';
+import 'admin_pages.dart';
 
 const navy = Color(0xFF14283D);
 const teal = Color(0xFF087F75);
@@ -258,7 +259,7 @@ class _DashboardState extends State<Dashboard> with WidgetsBindingObserver {
       title:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
         const Text('مدیریت نوبت‌ها',style:TextStyle(fontWeight:FontWeight.w900)),
         Text((config['site_title']??'خدمات فنی حاجی‌پور').toString(),style:const TextStyle(fontSize:11,color:Colors.white70))]),
-      actions:[IconButton(onPressed:()=>refresh(),tooltip:'تازه‌سازی',icon:const Icon(Icons.refresh)),
+      actions:[IconButton(onPressed:()=>openAdminPage(context,'مدیریت کامل سامانه',const AdminTools()),tooltip:'همه امکانات مدیریت',icon:const Icon(Icons.dashboard_customize)),IconButton(onPressed:()=>refresh(),tooltip:'تازه‌سازی',icon:const Icon(Icons.refresh)),
         PopupMenuButton<String>(onSelected:(v){if(v=='clear')clearAll();if(v=='logout')logout();if(v=='push')showPushToken();},
           itemBuilder:(_)=>const[PopupMenuItem(value:'push',child:Text('نمایش شناسه اعلان این گوشی')),PopupMenuItem(value:'clear',child:Text('پاک‌سازی کامل سوابق')),PopupMenuItem(value:'logout',child:Text('خروج از حساب'))])]),
       body:loading?const Center(child:CircularProgressIndicator()):RefreshIndicator(onRefresh:refresh,child:ListView(padding:const EdgeInsets.all(14),children:[

@@ -50,3 +50,9 @@ jobs:
         with:
           name: nobat-manager-release
           path: temp_app/build/app/outputs/flutter-apk/app-release.apk
+
+      - name: Package native API bridge
+        uses: actions/upload-artifact@v4
+        with:
+          name: nobat-mobile-api-bridge
+          path: mobile_admin_api.php

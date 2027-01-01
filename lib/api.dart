@@ -112,4 +112,84 @@ class NobatApi {
     final r = await _action('clear_logs', {});
     if (r['status'] != 'ok') throw Exception(r['error'] ?? 'پاک‌سازی ناموفق بود.');
   }
+
+  Future<void> saveConfig(Map<String,dynamic> data) async {
+    await init();
+    final r = await dio.post('save_config.php', data: data,
+      options: Options(contentType: Headers.jsonContentType, headers: {'X-CSRF-Token': csrf}));
+    if (r.data is! Map || (r.data as Map)['status'] != 'ok') {
+      throw Exception((r.data is Map ? (r.data as Map)['msg'] : null) ?? 'ذخیره تنظیمات ناموفق بود.');
+    }
+  }
+
+  Future<Map<String,dynamic>> _mobile(String action, {Map<String,dynamic>? data}) async {
+    await init();
+    final r = data == null
+      ? await dio.get('mobile_admin_api.php', queryParameters: {'action':action})
+      : await dio.post('mobile_admin_api.php', queryParameters: {'action':action}, data:data,
+          options: Options(contentType: Headers.jsonContentType, headers: {'X-CSRF-Token':csrf}));
+    final m = Map<String,dynamic>.from(r.data as Map);
+    if (!r.statusCode!.toString().startsWith('2') || m['status'] != 'ok') {
+      throw Exception(m['error'] ?? 'عملیات ناموفق بود.');
+    }
+    return m;
+  }
+
+  Future<List<Map<String,dynamic>>> plugins() async {
+    await init();
+    final r=await dio.get('plugin_manager.php',queryParameters:{'action':'list'},options:Options(headers:{'X-CSRF-Token':csrf}));
+    final m=Map<String,dynamic>.from(r.data as Map);
+    if(m['status']!='ok') throw Exception(m['error']??'دریافت افزونه‌ها ناموفق بود.');
+    return (m['plugins'] as List? ?? []).whereType<Map>().map((e)=>Map<String,dynamic>.from(e)).toList();
+  }
+
+  Future<void> pluginToggle(String id,bool enabled) async {
+    await init(); final f=FormData.fromMap({'id':id,'enabled':enabled?'1':'0'});
+    final r=await dio.post('plugin_manager.php',queryParameters:{'action':'toggle'},data:f,options:Options(headers:{'X-CSRF-Token':csrf}));
+    final m=Map<String,dynamic>.from(r.data as Map); if(m['status']!='ok') throw Exception(m['error']??'تغییر وضعیت افزونه ناموفق بود.');
+  }
+
+  Future<void> pluginEdit(String id,String name,String description) async {
+    await init(); final f=FormData.fromMap({'id':id,'name':name,'description':description});
+    final r=await dio.post('plugin_manager.php',queryParameters:{'action':'edit'},data:f,options:Options(headers:{'X-CSRF-Token':csrf}));
+    final m=Map<String,dynamic>.from(r.data as Map); if(m['status']!='ok') throw Exception(m['error']??'ویرایش افزونه ناموفق بود.');
+  }
+
+  Future<void> pluginDelete(String id) async {
+    await init(); final f=FormData.fromMap({'id':id});
+    final r=await dio.post('plugin_manager.php',queryParameters:{'action':'delete'},data:f,options:Options(headers:{'X-CSRF-Token':csrf}));
+    final m=Map<String,dynamic>.from(r.data as Map); if(m['status']!='ok') throw Exception(m['error']??'حذف افزونه ناموفق بود.');
+  }
+
+  Future<void> pluginInstall(String filename, List<int> bytes) async {
+    await init(); final f=FormData.fromMap({'plugin_zip':MultipartFile.fromBytes(bytes,filename:filename)});
+    final r=await dio.post('plugin_manager.php',queryParameters:{'action':'install'},data:f,options:Options(headers:{'X-CSRF-Token':csrf},receiveTimeout:const Duration(minutes:2),sendTimeout:const Duration(minutes:2)));
+    final m=Map<String,dynamic>.from(r.data as Map); if(m['status']!='ok') throw Exception(m['error']??'نصب افزونه ناموفق بود.');
+  }
+
+  Future<Map<String,dynamic>> testMessenger(String type,String token,String chatId) async {
+    final r=await _action('test_'+type,{'token':token,'chat_id':chatId});
+    if(r['status']!='ok') throw Exception(r['error']??'تست اتصال ناموفق بود.');
+    return r;
+  }
+
+  Future<Map<String,dynamic>> baladSettings() async => _mobile('balad_get');
+  Future<Map<String,dynamic>> baladSave(String publicKey,String privateKey) async {
+    await _action('balad_save_settings',{'public_key':publicKey,'private_key':privateKey}); return {'status':'ok'};
+  }
+  Future<Map<String,dynamic>> baladTest() async => _action('balad_test_connection',{});
+
+  Future<Map<String,dynamic>> smsSettings() async => (await _mobile('sms_get'))['settings'] as Map<String,dynamic>;
+  Future<Map<String,dynamic>> smsSave(bool active,String signature,String message) async =>
+    _mobile('sms_save',data:{'active':active,'signature':signature,'message_text':message});
+  Future<Map<String,dynamic>> smsCredit() async => _mobile('sms_credit');
+
+  Future<Map<String,dynamic>> safirSettings() async => (await _mobile('safir_get'))['settings'] as Map<String,dynamic>;
+  Future<Map<String,dynamic>> safirSave(bool active,String key,String botId,String message) async =>
+    _mobile('safir_save',data:{'active':active,'api_key':key,'bot_id':int.tryParse(botId)??0,'message_text':message});
+  Future<Map<String,dynamic>> safirTest(String phone) async => _mobile('safir_test',data:{'phone':phone});
+
+  Future<void> updateAppointment(String id,Map<String,dynamic> fields) async {
+    await _mobile('appointment_update',data:{'id':id,'fields':fields});
+  }
 }
