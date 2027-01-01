@@ -51,6 +51,7 @@ jobs:
               if "compileSdk" in line or "minSdk" in line:
                   print(line)
           PY
+          echo "Android compileSdk override configured"
           flutter analyze --no-fatal-infos
       - name: Build release APK
         working-directory: temp_app
